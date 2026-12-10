@@ -52,6 +52,25 @@ def sign(state, body):
     return sign_inner(state, requested, 'exchange', impressions)
 
 
+def auto_sign(state, body):
+    requested = order_form(body)
+    edition = get_edition(state, requested['edition'])
+    revised = [row for row in edition['cells'] if row['revised']]
+    if not revised:
+        # Clean edition: print the final words on the face and send it to the exchange counter.
+        impressions = [impression('face', row['cell'], 'letter', row['text']) for row in edition['cells']]
+        return sign_inner(state, requested, 'exchange', impressions)
+    # Revision proof: keep the original words on the face, cancel revised cells with VOID
+    # and print the corrected words beside them on the review rail. Review counter only.
+    impressions = []
+    for row in edition['cells']:
+        impressions.append(impression('face', row['cell'], 'letter', row['original']))
+    for row in revised:
+        impressions.append(impression('face', row['cell'], 'cancel', 'VOID'))
+        impressions.append(impression('review', row['cell'], 'letter', row['text']))
+    return sign_inner(state, requested, 'review', impressions)
+
+
 def job(state, name):
     return keyed(state, 'jobs', name)
 

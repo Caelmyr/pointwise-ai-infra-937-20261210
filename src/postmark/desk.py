@@ -30,7 +30,8 @@ OPEN = {
     'edition-pickups': (1, window.edition_pickups), 'attempts': (1, scanner.attempts), 'receipt': (1, window.receipt), 'status': (1, window.card_status),
 }
 WRITE = {
-    'register-stock': (0, cards.receive), 'sign': (0, shop.sign), 'press': (1, press.pull),
+    'register-stock': (0, cards.receive), 'sign': (0, shop.sign), 'auto-sign': (0, shop.auto_sign),
+    'press': (1, press.pull),
     'compose-edition': (0, compose_edition), 'stock-delivery': (0, cards.delivery),
     'verify-order': (1, shop.verify_order), 'check-transfer': (1, press.check_transfer),
     'verify-receipt': (1, window.verify_receipt),

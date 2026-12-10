@@ -64,3 +64,35 @@ class TestWire(unittest.TestCase):
         for _ in range(20):
             points = [0, *sorted(prng.sample(range(len(source)), 7)), len(source)]
             self.assertEqual(collect(*(source[a:b] for a, b in zip(points, points[1:]))), expected)
+
+    def test_revision_record_parses_at_every_cut(self):
+        raw = tape('revision')
+        expected = collect(raw)
+        self.assertEqual([row['command'] for row in expected], ['I', 'I', 'I', 'I', 'R', 'Z'])
+        revision = expected[4]
+        self.assertEqual((revision['command'], revision['cell'], revision['text']), ('R', 2, '關'))
+        self.assertEqual(revision['source'], [50, 59])
+        self.assertEqual(revision['payload'], [55, 58])
+        self.assertEqual(raw[55:58], '關'.encode('utf-8'))
+        for cut in range(len(raw) + 1):
+            self.assertEqual(collect(raw[:cut], b'', raw[cut:]), expected, cut)
+
+    def test_revision_payload_keeps_literal_breaks_and_verb_lookalikes(self):
+        # The R99,1: line inside a glyph field is payload, never an actual record.
+        raw = tape('quoted')
+        rows = collect(*(bytes((byte,)) for byte in raw))
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(rows[2]['text'], '旧\nR99,1:线')
+        self.assertEqual(rows[2]['source'], [22, 41])
+
+    def test_truncated_multibyte_revision_fault_is_stable(self):
+        raw = tape('broken')
+        offsets = []
+        for width in (1, 7, len(raw)):
+            with self.assertRaises(TapeFault) as stop:
+                reader = Reader()
+                for piece in (raw[i:i + width] for i in range(0, len(raw), width)):
+                    reader.push(piece)
+                reader.finish()
+            offsets.append(stop.exception.position)
+        self.assertEqual(offsets, [len(raw)] * 3)

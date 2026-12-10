@@ -45,8 +45,8 @@ def inspect(state, name, body):
     expected = job(state, name)
 
     def compare(report):
-        ordinary = [row for row in expected['impressions'] if row['rail'] == 'face' and row['style'] == 'letter']
-        return compare_faces(ordinary, report['impressions'])
+        # Every signed die is a physical commitment: face letters, VOID cancels and review rails.
+        return compare_faces(expected['impressions'], report['impressions'])
 
     return append_scan(state, name, body, compare)
 

@@ -4,7 +4,7 @@ from .records import LEADER, MAX_CELL, MAX_GLYPHS, Record, TapeFault
 
 
 class Reader:
-    operations = (ord('I'), ord('Z'))
+    operations = (ord('I'), ord('R'), ord('Z'))
 
     def __init__(self):
         self.position = 0

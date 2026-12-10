@@ -24,18 +24,31 @@ def transcript(decoded):
         if row['command'] == 'Z':
             seal = row
             break
-        if row['command'] != 'I':
-            raise BenchFault('unrecognized operation in the plate register', 422)
         key = row['cell']
-        if key in cells:
-            raise TapeFault(row['source'][0], 'cell already has an inscription')
-        cells[key] = row
+        if row['command'] == 'I':
+            if key in cells:
+                raise TapeFault(row['source'][0], 'cell already has an inscription')
+            cells[key] = {'cell': key, 'text': row['text'], 'original': row['text'],
+                         'origin': row['source'], 'payload': row['payload'], 'revised': False,
+                         'revision': None, 'revision_origin': None, 'revision_payload': None}
+        elif row['command'] == 'R':
+            if key not in cells:
+                raise TapeFault(row['source'][0], 'revision must follow the original inscription of the cell')
+            entry = cells[key]
+            if entry['revision'] is not None:
+                raise TapeFault(row['source'][0], 'cell can only be revised once')
+            entry['revision'] = row['text']
+            entry['revision_origin'] = row['source']
+            entry['revision_payload'] = row['payload']
+            entry['text'] = row['text']
+            entry['revised'] = True
+        else:
+            raise BenchFault('unrecognized operation in the plate register', 422)
     if seal is None or len(cells) != seal['cell']:
         raise BenchFault('seal count and the plate inscriptions disagree', 422)
     if set(cells) != set(range(1, seal['cell'] + 1)):
         raise BenchFault('plate cells must be consecutive from 1', 422)
-    return [{'cell': index, 'text': item['text'], 'origin': item['source'], 'payload': item['payload']}
-            for index, item in sorted(cells.items())]
+    return [cells[index] for index in sorted(cells)]
 
 
 def save(state, name, decoded, cells):
